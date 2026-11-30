@@ -7,8 +7,14 @@ import {
   shield,
 } from '@arcjet/nest';
 import { createObserveModule } from '@nestjs/observe';
+import { AuthModule } from '@thallesp/nestjs-better-auth';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { createAuth } from './lib/auth/auth.js';
+import { PrismaModule } from './lib/database/prisma.module.js';
+import { PrismaService } from './lib/database/prisma.service.js';
+import { HealthModule } from './module/health/health.module.js';
+import { MeModule } from './module/me/me.module.js';
 
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -23,16 +29,29 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'hakathon',
     }),
+    // Infrastructure modules: global, imported once. PrismaService is injectable
+    // anywhere without importing PrismaModule again.
+    PrismaModule,
+    // Better Auth mounts /api/auth/* and adds a global session guard.
+    // Built with the injected PrismaService so auth uses the same pool.
+    AuthModule.forRootAsync({
+      isGlobal: true,
+      imports: [PrismaModule],
+      inject: [PrismaService],
+      useFactory: (prisma: PrismaService) => ({ auth: createAuth(prisma) }),
+    }),
+    MeModule,
+    HealthModule,
     ArcjetModule.forRoot({
       isGlobal: true,
       key: process.env.ARCJET_KEY!,
-      // Globally applied rules. Started in DRY_RUN so requests are evaluated and
-      // logged without being blocked. Flip to 'LIVE' to enforce. See
-      // https://docs.arcjet.com/sdk/nest for the full rule set.
+      // Globally applied rules. Currently LIVE: requests that trip them are
+      // blocked. Switch the modes to DRY_RUN to observe without enforcing.
+      // See https://docs.arcjet.com/sdk/nest for the full rule set.
       rules: [
         // Shield: WAF against SQL injection, XSS, path traversal, etc.
         shield({ mode: 'LIVE' }),
-        // Rate limiting: 100 requests per 60s per client IP.
+        // Rate limiting: 10 requests per 60s per client IP.
         fixedWindow({
           mode: 'LIVE',
           window: '60s',
