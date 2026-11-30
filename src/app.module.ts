@@ -16,6 +16,7 @@ import { PrismaService } from './lib/database/prisma.service.js';
 import { HealthModule } from './module/health/health.module.js';
 import { MeModule } from './module/me/me.module.js';
 import { UserModule } from './module/user/user.module.js';
+import { HackathonModule } from './module/hackathon/hackathon.module.js';
 
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -61,6 +62,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         }),
       ],
     }),
+    HackathonModule,
   ],
   controllers: [AppController],
   providers: [

@@ -17,16 +17,18 @@ datasource db {
 //   npx auth@latest generate --config src/lib/auth/auth.ts --output prisma/schema.prisma
 
 model User {
-  id            String    @id
-  name          String
-  email         String
-  emailVerified Boolean   @default(false)
-  image         String?
-  role          String    @default("PARTICIPANT")
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
+  id                      String                 @id
+  name                    String
+  email                   String
+  emailVerified           Boolean                @default(false)
+  image                   String?
+  role                    String                 @default("PARTICIPANT")
+  createdAt               DateTime               @default(now())
+  updatedAt               DateTime               @updatedAt
+  sessions                Session[]
+  accounts                Account[]
+  authoredHackathons      Hackathon[]
+  hackathonParticipations HackathonParticipant[]
 
   @@unique([email])
   @@map("user")
@@ -79,4 +81,34 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Hackathon {
+  id           String                 @id @default(uuid())
+  name         String
+  description  String?
+  startDate    DateTime
+  endDate      DateTime
+  isActive     Boolean                @default(true)
+  authorId     String
+  author       User                   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  participants HackathonParticipant[]
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  @@index([authorId])
+  @@map("hackathon")
+}
+
+model HackathonParticipant {
+  id          String    @id @default(uuid())
+  hackathonId String
+  userId      String
+  hackathon   Hackathon @relation(fields: [hackathonId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt    DateTime  @default(now())
+
+  @@unique([hackathonId, userId])
+  @@index([userId])
+  @@map("hackathon_participant")
 }

@@ -1,7 +1,12 @@
-import { StandardSchemaValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  StandardSchemaValidationPipe,
+  ValidationPipe,
+} from '@nestjs/common';
 import { NestFactory, Reflector } from '@nestjs/core';
 import { AppModule, ObserveInstrument } from './app.module.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
+import { flattenValidationErrors } from './common/validation/flatten-validation-errors.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -20,9 +25,19 @@ async function bootstrap() {
   ].filter((origin): origin is string => Boolean(origin));
   app.enableCors({ origin: corsOrigins, credentials: true });
 
-  // Validates any parameter that declares a Standard Schema, e.g.
-  // `@Body({ schema })` on request bodies. Other values pass through.
-  app.useGlobalPipes(new StandardSchemaValidationPipe());
+  // class-validator DTOs: strip unknown fields, transform to class instances,
+  // and return a flat array of { property, message } inside the 400 response.
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      transform: true,
+      exceptionFactory: (errors) =>
+        new BadRequestException(flattenValidationErrors(errors)),
+    }),
+    // Also validates parameters that declare a Standard Schema (Zod).
+    // The two pipes are independent: each only touches the params it owns.
+    new StandardSchemaValidationPipe(),
+  );
 
   // Wraps every controller response as { statusCode, message, data }.
   app.useGlobalInterceptors(new ResponseInterceptor(app.get(Reflector)));
