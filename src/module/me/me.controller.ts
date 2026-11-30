@@ -1,9 +1,11 @@
 import { Controller, Get } from '@nestjs/common';
 import { Session, type UserSession } from '@thallesp/nestjs-better-auth';
+import { ResponseMessage } from '../../common/decorators/response-message.decorator.js';
 
 @Controller('me')
 export class MeController {
   @Get()
+  @ResponseMessage('Profile retrieved successfully')
   getMe(@Session() session: UserSession) {
     // Only the fields the API contract exposes, never the raw auth row.
     return {

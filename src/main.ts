@@ -1,6 +1,7 @@
 import { StandardSchemaValidationPipe } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { NestFactory, Reflector } from '@nestjs/core';
 import { AppModule, ObserveInstrument } from './app.module.js';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -22,6 +23,9 @@ async function bootstrap() {
   // Validates any parameter that declares a Standard Schema, e.g.
   // `@Body({ schema })` on request bodies. Other values pass through.
   app.useGlobalPipes(new StandardSchemaValidationPipe());
+
+  // Wraps every controller response as { statusCode, message, data }.
+  app.useGlobalInterceptors(new ResponseInterceptor(app.get(Reflector)));
 
   await app.listen(process.env.PORT ?? 3000);
 }
