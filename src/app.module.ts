@@ -15,6 +15,7 @@ import { PrismaModule } from './lib/database/prisma.module.js';
 import { PrismaService } from './lib/database/prisma.service.js';
 import { HealthModule } from './module/health/health.module.js';
 import { MeModule } from './module/me/me.module.js';
+import { UserModule } from './module/user/user.module.js';
 
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -41,6 +42,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       useFactory: (prisma: PrismaService) => ({ auth: createAuth(prisma) }),
     }),
     MeModule,
+    UserModule,
     HealthModule,
     ArcjetModule.forRoot({
       isGlobal: true,
