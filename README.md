@@ -1,126 +1,316 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Hakathon API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A NestJS backend for a hackathon platform. It handles email and password accounts, admin managed hackathons, participant sign ups, and request protection.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Built with NestJS 12, Express, Prisma 7 on PostgreSQL, Better Auth, Arcjet, and NestJS Observe. The project is ESM only (`"type": "module"`), so relative imports end in `.js`.
 
-## Description
+## Features
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- Email and password auth with cookie sessions, powered by Better Auth
+- Role based access with `PARTICIPANT` and `ADMIN`
+- Hackathon CRUD, admin only for writes, readable by any signed in user
+- Participant join flow with duplicate protection
+- Global response envelope `{ statusCode, message, data }`
+- Validation with `class-validator` DTOs and Zod schemas
+- Arcjet Shield plus rate limiting
+- Health check with a database ping
+- Prisma migrations and a generated typed client
+- Vitest unit tests
 
-## Project setup
+## Tech stack
 
-```bash
-$ npm install
+| Area | Choice |
+|---|---|
+| Runtime | Node.js 22 or newer (developed on Node 24) |
+| Framework | NestJS 12 with the Express adapter |
+| Language | TypeScript, ESM |
+| Database | PostgreSQL (Prisma Postgres) |
+| ORM | Prisma 7 with `@prisma/adapter-pg` |
+| Auth | Better Auth 1.7 with `@thallesp/nestjs-better-auth` |
+| Validation | `class-validator` and Zod (Standard Schema) |
+| Security | Arcjet (`@arcjet/nest`) |
+| Observability | NestJS Observe |
+| Tests | Vitest |
+| Lint and format | oxlint, Prettier |
+
+## Project structure
+
+```
+src/
+  main.ts                     bootstrap, CORS, global pipes, response interceptor
+  app.module.ts               root module wiring
+  common/
+    decorators/               @ResponseMessage
+    interceptors/             global response envelope
+    validation/               flatten class-validator errors
+  lib/
+    auth/auth.ts              Better Auth instance factory
+    database/                 global Prisma module and service
+  module/
+    me/                       GET /me
+    user/                     admin user listing and user lookup
+    hackathon/                hackathon CRUD, DTOs, join flow
+    health/                   GET /health
+prisma/
+  schema.prisma               auth tables, hackathon tables
+  migrations/                 applied migrations
+  auth.config.ts              CLI only config used to generate the auth schema
 ```
 
-## Compile and run the project
+## Getting started
+
+### 1. Install
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm install
 ```
 
-## Run tests
+`postinstall` runs `prisma generate`, so the client under `src/generated/prisma` exists after install.
+
+### 2. Configure the environment
+
+Create a `.env` file in the project root. It is gitignored. Use these keys:
+
+```dotenv
+# Database
+DATABASE_URL="postgres://user:password@host:5432/postgres?sslmode=require"
+
+# Better Auth
+BETTER_AUTH_SECRET="<openssl rand -base64 32>"
+BETTER_AUTH_URL="http://localhost:3000"
+FRONTEND_ORIGIN="http://localhost:5173"
+
+# Arcjet
+ARCJET_KEY="ajkey_..."
+ARCJET_ENV="development"
+
+# NestJS Observe
+OBSERVE_APP_KEY="..."
+OBSERVE_APP_SECRET="..."
+
+# Optional
+PORT=3000
+```
+
+### 3. Apply migrations
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run db:migrate
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+To name a new migration:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run db:migrate -- --name add_something
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+### 4. Run
 
 ```bash
-$ npx @nestjs/observe link
+npm run start:dev
 ```
 
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+The API listens on `http://localhost:3000` by default.
 
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
+## Environment variables
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+| Variable | Required | Used for |
+|---|---|---|
+| `DATABASE_URL` | yes | Prisma connection string |
+| `BETTER_AUTH_SECRET` | yes | Session signing. The app refuses to start without it |
+| `BETTER_AUTH_URL` | yes | Better Auth base URL |
+| `FRONTEND_ORIGIN` | recommended | Trusted origin for Better Auth and CORS |
+| `ARCJET_KEY` | yes | Arcjet SDK key |
+| `ARCJET_ENV` | no | `development` enables the local IP fallback |
+| `OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET` | no | NestJS Observe telemetry |
+| `PORT` | no | HTTP port, defaults to `3000` |
+| `NODE_ENV` | no | `production` enables secure cookies and the CSRF origin check |
 
-## Resources
+`ARCJET_MODE` is not read by Arcjet. The rule modes (`LIVE` or `DRY_RUN`) are set in `src/app.module.ts`.
 
-Check out a few resources that may come in handy when working with NestJS:
+CORS allows `FRONTEND_ORIGIN`, `http://localhost:5173`, and `http://localhost:3001`, with credentials enabled.
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Scripts
 
-## Support
+| Script | Description |
+|---|---|
+| `npm run start` | start once, loading `.env` |
+| `npm run start:dev` | start in watch mode |
+| `npm run start:debug` | start in watch mode with the debugger |
+| `npm run build` | compile to `dist` |
+| `npm run start:prod` | run the compiled build (`node dist/main`) |
+| `npm run lint` | oxlint with type information |
+| `npm run format` | Prettier |
+| `npm test` | Vitest unit tests |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run test:cov` | coverage |
+| `npm run db:format` | format `prisma/schema.prisma` |
+| `npm run db:migrate` | create and apply a migration |
+| `npm run db:generate` | regenerate the Prisma client |
+| `npm run db:studio` | open Prisma Studio |
+| `npm run db:reset` | reset the database |
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+## API
 
-## Stay in touch
+### Conventions
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+Responses from Nest controllers are wrapped:
 
-## License
+```json
+{
+  "statusCode": 200,
+  "message": "Success",
+  "data": {}
+}
+```
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Use `@ResponseMessage('...')` on a handler or controller to change the message. Without it the message is `Success`.
+
+Errors are not wrapped. They use the standard Nest shape:
+
+```json
+{ "message": "Hackathon not found", "error": "Not Found", "statusCode": 404 }
+```
+
+Validation errors return an array of `{ property, message }` inside `message`:
+
+```json
+{
+  "statusCode": 400,
+  "error": "Bad Request",
+  "message": [
+    { "property": "name", "message": "name must be longer than or equal to 3 characters" }
+  ]
+}
+```
+
+Better Auth routes under `/api/auth` are mounted as middleware and keep Better Auth's own response shape. They are not wrapped.
+
+### Authentication
+
+Better Auth provides these routes:
+
+| Method | Path | Description |
+|---|---|---|
+| POST | `/api/auth/sign-up/email` | create an account, signs in immediately |
+| POST | `/api/auth/sign-in/email` | create a session |
+| POST | `/api/auth/sign-out` | revoke the current session |
+| GET | `/api/auth/get-session` | read the current session |
+| GET | `/api/auth/ok` | auth handler liveness |
+
+Sign up body:
+
+```json
+{ "name": "Franz", "email": "franz@example.com", "password": "12345678" }
+```
+
+Passwords are 8 to 256 characters. A duplicate email returns one generic error, `Unable to create an account with those details.`, so the API does not reveal which emails exist.
+
+Sessions last 7 days and refresh once a day on use. The cookie is `httpOnly`, `sameSite: lax`, and `secure` in production.
+
+### Application routes
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/` | session | sample hello route |
+| GET | `/me` | session | current user profile |
+| GET | `/user/all` | `ADMIN` | all users, newest first |
+| GET | `/user/:id` | session | one user, `404` if missing |
+| GET | `/health` | public | health check with database ping |
+| POST | `/hackathon` | `ADMIN` | create a hackathon |
+| GET | `/hackathon` | session | list hackathons with author and participant count |
+| GET | `/hackathon/:id` | session | one hackathon with participants |
+| PATCH | `/hackathon/:id` | `ADMIN` | partial update |
+| DELETE | `/hackathon/:id` | `ADMIN` | delete |
+| POST | `/hackathon/:id/join` | `PARTICIPANT` | join an open hackathon |
+
+All controller routes require a session by default. Only `/health` is public. Auth routes are handled by Better Auth before the guard.
+
+### Hackathon payload
+
+`POST /hackathon` and `PATCH /hackathon/:id` accept:
+
+| Field | Rules |
+|---|---|
+| `name` | required, at least 3 characters |
+| `description` | optional, 10 to 1000 characters |
+| `startsAt` | required, ISO date string, must be in the future |
+| `endsAt` | required, ISO date string, must be in the future |
+| `isActive` | optional boolean, defaults to `true` |
+
+```json
+{
+  "name": "AI Innovation Sprint",
+  "description": "Build production ready AI applications in 48 hours.",
+  "startsAt": "2027-07-10T09:00:00.000Z",
+  "endsAt": "2027-07-12T18:00:00.000Z",
+  "isActive": true
+}
+```
+
+`PATCH` accepts any subset. Date strings are transformed with `@Type(() => Date)`.
+
+### Join rules
+
+`POST /hackathon/:id/join` requires a `PARTICIPANT` session. The service checks:
+
+1. The hackathon exists, else `404 Hackathon not found`
+2. `isActive` is true, else `400 Hackathon is not active`
+3. `endDate` has not passed, else `400 Hackathon has already ended`
+4. The user has not joined, else `400 You have already joined this hackathon`
+
+The `(hackathonId, userId)` unique constraint is the final guard against concurrent duplicate joins.
+
+## Roles
+
+Every new user gets `role = "PARTICIPANT"`. There is no endpoint to change roles. Promote an admin directly in the database:
+
+```sh
+psql "$DATABASE_URL" -c 'UPDATE "user" SET role = '\''ADMIN'\'' WHERE email = '\''someone@example.com'\'';'
+```
+
+Role values are case sensitive. `@Roles(['ADMIN'])` matches exactly `ADMIN`.
+
+## Data model
+
+Prisma models, mapped to snake case tables:
+
+- `user`: id, name, email (unique), emailVerified, image, role, timestamps
+- `session`: token (unique), expiresAt, ipAddress, userAgent, userId
+- `account`: providerId, accountId, password hash, OAuth fields, userId
+- `verification`: identifier, value, expiresAt
+- `hackathon`: id (uuid), name, description, startDate, endDate, isActive, authorId
+- `hackathon_participant`: id (uuid), hackathonId, userId, joinedAt, unique on `(hackathonId, userId)`
+
+Session and account rows cascade when a user is deleted. Hackathons cascade from their author, and participants cascade from both the hackathon and the user.
+
+## Security
+
+- Arcjet Shield runs on every request, plus a fixed window of 10 requests per 60 seconds per IP. Both rules are `LIVE` in `src/app.module.ts`.
+- Better Auth rate limits sign in to 5 and sign up to 3 per 60 seconds.
+- CSRF and origin checks are enforced in production. They are skipped in development so API tools like Postman work without an `Origin` header.
+- Password hashes use scrypt and live only in `account.password`.
+- Secrets are read from `.env` and never committed.
+
+## Testing
+
+```bash
+npm test
+```
+
+Vitest covers the auth config, response interceptor, validation error flattening, hackathon DTO rules, and the hackathon service, including the join branches. There is no end to end suite yet.
+
+## Notes and caveats
+
+- `@arcjet/nest` declares a peer range of `@nestjs/common` 10 or 11, while this project runs Nest 12. `.npmrc` sets `legacy-peer-deps=true` so installs succeed. Remove it once Arcjet widens the range.
+- `npx auth@latest generate` overwrites `prisma/schema.prisma`. The `Hackathon` models and the extra `User` relations are not generated by Better Auth, so re-running it will drop them. Reapply them, or move custom models into a separate schema file.
+- Do not run `npm run build` while `start:dev` is watching. The build deletes `dist` under the running child. If port 3000 is busy, check `lsof -nP -iTCP:3000 -sTCP:LISTEN`.
+- `start`, `start:dev`, and `start:debug` load `.env`. `start:prod` expects environment variables from the platform.
+
+## Links
+
+- [NestJS](https://docs.nestjs.com)
+- [Prisma](https://www.prisma.io/docs)
+- [Better Auth](https://www.better-auth.com/docs)
+- [Arcjet](https://docs.arcjet.com)
+- [NestJS Observe](https://observe.nestjs.com)
